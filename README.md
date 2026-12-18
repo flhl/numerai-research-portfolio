@@ -31,3 +31,37 @@ I retained the 100-tree LightGBM as the development reference. Smaller trees rai
 The workflow uses pinned inputs, experiment logs, and round-specific prediction validation. Numerai accepted zero-stake entries for the original model and the separate challenger. Live results are pending as of this write-up.
 
 This public repository contains the case study and aggregate charts. [Numerai CORR definition](https://docs.numer.ai/numerai-tournament/scoring/correlation-corr)
+
+## Run it yourself
+
+Use Python 3.12. On macOS, install LightGBM's OpenMP runtime with `brew install libomp` if it is missing.
+
+```sh
+git clone https://github.com/flhl/numerai-research-portfolio.git
+cd numerai-research-portfolio
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests
+python research.py --output results/demo
+```
+
+The default command generates synthetic stock-date rows, fits both models across seven folds, and writes a JSON summary, weekly CORR table, and fold coverage CSV. Synthetic scores only demonstrate the pipeline. Use a new output directory for each run.
+
+### Reproduce the historical development comparison
+
+Download `features.json`, `train.parquet`, and `validation.parquet` from [Numerai Classic v6.0](https://numer.ai/data/v6.0) into a local folder such as `data/v6.0`. The runner loads only the selected numeric features and stops the scoring window before 26 September 2025. The historical run was tested on an Apple Silicon Mac with 16 GB of RAM. Allow several minutes on CPU and several GB for the local files.
+
+```sh
+python research.py --data-dir data/v6.0 --output results/classic-v6
+```
+
+The original snapshot produced 351 scoring dates and 2,322,493 validation rows. Mean CORR rounded to **0.01031 for Ridge** and **0.01448 for LightGBM**. The files at the versioned endpoint may change over time. Compare SHA-256 digests if you need to identify the exact snapshot:
+
+| File | SHA-256 |
+| --- | --- |
+| `features.json` | `ee6c00bc9d5cb78aaab986630138512945301a3c588865ad61da5d0dea5ff634` |
+| `train.parquet` | `ac81951d1ff5925475e015d83d1252483e9c84d60f6963b2fdae7a197210bca0` |
+| `validation.parquet` | `065dfb6ad8678e1698cc995056be2632c60fd356919f844676eef806e1cf986f` |
+
+The runner reproduces the development rows of the table above. The one-time 2026 holdout is reported as a historical result. The runnable scope covers raw CORR, paired block intervals and fold coverage.
